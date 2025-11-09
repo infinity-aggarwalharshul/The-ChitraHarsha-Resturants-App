@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The ChitraHarsha Rasa - Restaurant Tech Platform</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+      import {
+        getAuth,
+        signInAnonymously,
+        signInWithCustomToken,
+        onAuthStateChanged,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+      import {
+        getFirestore,
+        doc,
+        addDoc,
+        collection,
+        onSnapshot,
+        query,
+        setLogLevel,
+      } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+      // Make Firebase functions globally accessible
+      window.firebase = {
+        initializeApp,
+        getAuth,
+        signInAnonymously,
+        signInWithCustomToken,
+        onAuthStateChanged,
+        getFirestore,
+        doc,
+        addDoc,
+        collection,
+        onSnapshot,
+        query,
+        setLogLevel,
+      };
+    </script>
+
+    <style>
+      /* Use Inter as the default font */
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      /* Custom scrollbar for a more modern feel */
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #2d3748; /* gray-800 */
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #4a5568; /* gray-600 */
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #718096; /* gray-500 */
+      }
+
+      /* Custom style for the "Made in India" badge */
+      .made-in-india-badge {
+        background-image: linear-gradient(to right, #ff9933, #ffffff, #138808);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 700;
+        border: 1px solid #4a5568;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+      }
+
+      /* Modal styles */
+      .modal-overlay {
+        transition: opacity 0.3s ease;
+      }
+      .modal-content {
+        transition: all 0.3s ease;
+      }
+
+      /* Active/Inactive Tab Styles */
+      .nav-tab {
+        @apply px-4 py-2 rounded-lg text-sm font-medium transition-colors;
+      }
+      .nav-tab-active {
+        @apply bg-blue-600 text-white;
+      }
+      .nav-tab-inactive {
+        @apply text-gray-400 hover:bg-gray-700 hover:text-white;
+      }
+
+      /* Accordion Styles */
+      .faq-question {
+        cursor: pointer;
+      }
+      .faq-answer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease-out;
+      }
+      .faq-item.open .faq-answer {
+        max-height: 200px; /* Adjust as needed */
+      }
+      .faq-item.open .faq-icon {
+        transform: rotate(180deg);
+      }
+      .faq-icon {
+        transition: transform 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="h-full bg-gray-900 text-gray-200">
+    <div class="flex flex-col min-h-screen">
+      <!-- Header / Navbar -->
+      <header
+        class="bg-gray-800/80 backdrop-blur-sm shadow-lg sticky top-0 z-50 border-b border-gray-700"
+      >
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between items-center h-16">
+            <div class="flex-shrink-0 flex items-center">
+              <i data-lucide="chef-hat" class="h-8 w-8 text-blue-400"></i>
+              <span class="ml-3 text-xl font-bold text-white"
+                >The ChitraHarsha Rasa</span
+              >
+            </div>
+            <div class="flex items-center space-x-4">
+              <span class="made-in-india-badge"> Made in India </span>
+              <button
+                id="login-modal-button"
+                class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              >
+                Register / Login
+              </button>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main Content -->
+      <main
+        class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full"
+      >
+        <!-- Hero Section -->
+        <section class="text-center mb-12">
+          <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4">
+            Build the Future-Ready Restaurant
+          </h1>
+          <p class="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto">
+            An all-in-one platform for developing your next-gen restaurant with
+            the latest AI/ML modules, hi-tech solutions, and full compliance
+            with Indian regulations.
+          </p>
+        </section>
+
+        <!-- NEW: Navigation Tabs -->
+        <nav class="mb-8 border-b border-gray-700">
+          <div class="flex items-center space-x-2 overflow-x-auto">
+            <button id="nav-dashboard" class="nav-tab nav-tab-active">
+              <i
+                data-lucide="layout-dashboard"
+                class="inline-block h-4 w-4 mr-1.5"
+              ></i
+              >Dashboard
+            </button>
+            <button id="nav-security" class="nav-tab nav-tab-inactive">
+              <i data-lucide="shield" class="inline-block h-4 w-4 mr-1.5"></i>AI
+              Security
+            </button>
+            <button id="nav-about" class="nav-tab nav-tab-inactive">
+              <i data-lucide="info" class="inline-block h-4 w-4 mr-1.5"></i
+              >About Us
+            </button>
+            <button id="nav-faqs" class="nav-tab nav-tab-inactive">
+              <i
+                data-lucide="help-circle"
+                class="inline-block h-4 w-4 mr-1.5"
+              ></i
+              >FAQs
+            </button>
+            <button id="nav-legal" class="nav-tab nav-tab-inactive">
+              <i data-lucide="book-text" class="inline-block h-4 w-4 mr-1.5"></i
+              >Legal & Privacy
+            </button>
+          </div>
+        </nav>
+
+        <!-- ======================= -->
+        <!-- CONTENT SECTIONS (TABS) -->
+        <!-- ======================= -->
+
+        <!-- == Section 1: Dashboard (Home) == -->
+        <section id="content-dashboard" class="space-y-8">
+          <!-- Grid: Tech Modules & Compliance -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Main Column: Tech Categories -->
+            <div class="lg:col-span-2 space-y-8">
+              <!-- Section: Hi-Tech Facility Modules -->
+              <div>
+                <h2
+                  class="text-2xl font-bold text-white mb-6 flex items-center"
+                >
+                  <i data-lucide="cpu" class="mr-3 text-blue-400"></i>
+                  Hi-Tech Restaurant Modules
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <!-- Tech Card 1: Smart Kitchen -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="robot"
+                      class="h-10 w-10 text-blue-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      Smart Kitchen & IoT
+                    </h3>
+                    <p class="text-gray-400">
+                      Integrate IoT sensors for equipment monitoring, automated
+                      temperature control, and predictive maintenance.
+                    </p>
+                  </div>
+                  <!-- Tech Card 2: AI POS -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="bar-chart-3"
+                      class="h-10 w-10 text-blue-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      AI-Powered POS & Analytics
+                    </h3>
+                    <p class="text-gray-400">
+                      Leverage ML models for sales forecasting, customer
+                      behavior analysis, and dynamic menu pricing.
+                    </p>
+                  </div>
+                  <!-- Tech Card 3: Inventory -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="package-check"
+                      class="h-10 w-10 text-blue-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      Automated Inventory
+                    </h3>
+                    <p class="text-gray-400">
+                      Use computer vision and NLP to track stock, auto-generate
+                      purchase orders, and minimize food waste.
+                    </p>
+                  </div>
+                  <!-- Tech Card 4: Contactless -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="tablet-smartphone"
+                      class="h-10 w-10 text-blue-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      Digital & Contactless Suite
+                    </h3>
+                    <p class="text-gray-400">
+                      Deploy QR-based ordering, digital payments, and integrated
+                      customer loyalty programs.
+                    </p>
+                  </div>
+                  <!-- Tech Card 5: Currency Converter -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="globe-2"
+                      class="h-10 w-10 text-blue-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      Live Currency & Finance
+                    </h3>
+                    <p class="text-gray-400 mb-4">
+                      Monitor global currencies for international supply chains.
+                      (Live data simulated).
+                    </p>
+                    <div class="space-y-3">
+                      <div class="flex items-center space-x-2">
+                        <span class="text-lg font-medium text-white">INR</span>
+                        <input
+                          id="inr-amount"
+                          type="number"
+                          value="10000"
+                          class="w-full p-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div class="flex items-center space-x-2">
+                        <select
+                          id="target-currency"
+                          class="w-1/3 p-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="USD">USD</option>
+                          <option value="EUR">EUR</option>
+                          <option value="GBP">GBP</option>
+                        </select>
+                        <input
+                          id="converted-amount"
+                          type="text"
+                          placeholder="Converted"
+                          readonly
+                          class="w-2/3 p-2 bg-gray-900 border border-gray-700 rounded-lg text-gray-300"
+                        />
+                      </div>
+                      <button
+                        id="fetch-rate-button"
+                        class="w-full text-sm bg-blue-600/20 text-blue-300 px-3 py-2 rounded-lg hover:bg-blue-600/40 transition-colors"
+                      >
+                        Fetch Simulated Live Rate
+                      </button>
+                      <p class="text-xs text-gray-500 text-center">
+                        Last Update: <span id="rate-timestamp">N/A</span>
+                      </p>
+                    </div>
+                  </div>
+                  <!-- Tech Card 6: NEW AI Security -->
+                  <div
+                    class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 hover:border-blue-500 transition-all"
+                  >
+                    <i
+                      data-lucide="shield-check"
+                      class="h-10 w-10 text-green-400 mb-4"
+                    ></i>
+                    <h3 class="text-xl font-semibold text-white mb-2">
+                      AI-Powered Security
+                    </h3>
+                    <p class="text-gray-400 mb-4">
+                      Backend security suite active. (Simulated).
+                    </p>
+                    <ul class="space-y-2 text-sm">
+                      <li class="flex items-center text-green-300">
+                        <i data-lucide="check" class="h-4 w-4 mr-2"></i>Dark Web
+                        Monitoring
+                      </li>
+                      <li class="flex items-center text-green-300">
+                        <i data-lucide="check" class="h-4 w-4 mr-2"></i>Phishing
+                        Protection
+                      </li>
+                      <li class="flex items-center text-green-300">
+                        <i data-lucide="check" class="h-4 w-4 mr-2"></i>Malware
+                        Shield
+                      </li>
+                    </ul>
+                    <button
+                      class="nav-link w-full text-sm mt-4 bg-gray-700/60 text-gray-300 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors"
+                      data-target="content-security"
+                      data-nav="nav-security"
+                    >
+                      View Security Dashboard
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Section: AI/NLP Concept Lab -->
+              <div>
+                <h2
+                  class="text-2xl font-bold text-white mb-6 flex items-center"
+                >
+                  <i data-lucide="brain-circuit" class="mr-3 text-blue-400"></i>
+                  AI Concept Lab (Commercial Use)
+                </h2>
+                <div
+                  class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700"
+                >
+                  <p class="text-gray-300 mb-4">
+                    Describe your basic restaurant idea, and our AI module will
+                    generate high-tech concepts and commercial use cases for
+                    you.
+                  </p>
+                  <div class="space-y-4">
+                    <textarea
+                      id="ai-prompt"
+                      class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      rows="3"
+                      placeholder="e.g., 'A fast-casual health food cafe in Mumbai' or 'A fine-dining experience in Delhi focused on sustainability'"
+                    ></textarea>
+                    <button
+                      id="generate-button"
+                      class="w-full flex items-center justify-center bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                    >
+                      <i data-lucide="sparkles" class="mr-2 h-5 w-5"></i>
+                      Generate AI Suggestions
+                    </button>
+
+                    <!-- AI Results Area -->
+                    <div id="ai-results-container" class="pt-4 space-y-4">
+                      <!-- Loading spinner -->
+                      <div
+                        id="loading-spinner"
+                        class="hidden flex-col items-center justify-center text-gray-400"
+                      >
+                        <div
+                          class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400"
+                        ></div>
+                        <p class="mt-2 text-sm">
+                          Generating AI-powered concepts...
+                        </p>
+                      </div>
+                      <!-- Error Message -->
+                      <div
+                        id="error-message"
+                        class="hidden p-4 bg-red-900/50 border border-red-700 text-red-200 rounded-lg"
+                      ></div>
+                      <!-- Results will be injected here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NEW: Section: AI Customer Feedback -->
+              <div>
+                <h2
+                  class="text-2xl font-bold text-white mb-6 flex items-center"
+                >
+                  <i
+                    data-lucide="message-square-quote"
+                    class="mr-3 text-blue-400"
+                  ></i>
+                  AI Customer Feedback Analysis (NLP)
+                </h2>
+                <div
+                  class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700"
+                >
+                  <p class="text-gray-300 mb-4">
+                    Paste customer reviews (e.g., from Zomato, Google) to get an
+                    AI-powered summary of sentiment and key topics.
+                  </p>
+                  <div class="space-y-4">
+                    <textarea
+                      id="feedback-prompt"
+                      class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      rows="5"
+                      placeholder="e.g., 'The biryani was amazing, but the service was too slow.' 'Loved the ambience! A bit pricey, but worth it.'"
+                    ></textarea>
+                    <button
+                      id="analyze-feedback-button"
+                      class="w-full flex items-center justify-center bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+                    >
+                      <i data-lucide="clipboard-check" class="mr-2 h-5 w-5"></i>
+                      Analyze Feedback
+                    </button>
+
+                    <!-- Feedback Results Area -->
+                    <div id="feedback-results-container" class="pt-4">
+                      <!-- Loading spinner -->
+                      <div
+                        id="feedback-loading-spinner"
+                        class="hidden flex-col items-center justify-center text-gray-400"
+                      >
+                        <div
+                          class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400"
+                        ></div>
+                        <p class="mt-2 text-sm">
+                          Analyzing feedback with NLP...
+                        </p>
+                      </div>
+                      <!-- Error Message -->
+                      <div
+                        id="feedback-error-message"
+                        class="hidden p-4 bg-red-900/50 border border-red-700 text-red-200 rounded-lg"
+                      ></div>
+                      <!-- Results will be injected here -->
+                      <div
+                        id="feedback-results-content"
+                        class="hidden bg-gray-700 p-4 rounded-lg border border-gray-600 whitespace-pre-wrap"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sidebar: Indian Compliance & NEW: Saved Concepts -->
+            <aside class="lg:col-span-1 space-y-6">
+              <div
+                class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 sticky top-24 space-y-6"
+              >
+                <!-- Compliance Guide -->
+                <div>
+                  <h2
+                    class="text-2xl font-bold text-white mb-6 flex items-center"
+                  >
+                    <i data-lucide="scroll-text" class="mr-3 text-blue-400"></i>
+                    Indian Compliance Guide
+                  </h2>
+                  <p class="text-gray-400 mb-6 text-sm">
+                    Key rules, regulations, and policies for commercial
+                    restaurant operations in India.
+                  </p>
+                  <ul class="space-y-4">
+                    <li class="flex items-start">
+                      <i
+                        data-lucide="check-circle-2"
+                        class="h-5 w-5 text-green-400 mr-3 flex-shrink-0 mt-1"
+                      ></i>
+                      <div>
+                        <h4 class="font-semibold text-white">FSSAI License</h4>
+                        <p class="text-gray-400 text-sm">
+                          Mandatory Food Safety and Standards Authority of India
+                          registration.
+                        </p>
+                      </div>
+                    </li>
+                    <li class="flex items-start">
+                      <i
+                        data-lucide="check-circle-2"
+                        class="h-5 w-5 text-green-400 mr-3 flex-shrink-0 mt-1"
+                      ></i>
+                      <div>
+                        <h4 class="font-semibold text-white">
+                          GST Registration
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                          Goods and Services Tax compliance for billing and
+                          filing.
+                        </p>
+                      </div>
+                    </li>
+                    <li class="flex items-start">
+                      <i
+                        data-lucide="check-circle-2"
+                        class="h-5 w-5 text-green-400 mr-3 flex-shrink-0 mt-1"
+                      ></i>
+                      <div>
+                        <h4 class="font-semibold text-white">
+                          Shop & Establishment Act
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                          State-level license for operating a commercial
+                          establishment.
+                        </p>
+                      </div>
+                    </li>
+                    <li class="flex items-start">
+                      <i
+                        data-lucide="check-circle-2"
+                        class="h-5 w-5 text-green-400 mr-3 flex-shrink-0 mt-1"
+                      ></i>
+                      <div>
+                        <h4 class="font-semibold text-white">
+                          Fire Safety & NOC
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                          No Objection Certificate from the local fire
+                          department.
+                        </p>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- NEW: My Saved Concepts (from Firebase) -->
+                <div class="border-t border-gray-700 pt-6">
+                  <h2
+                    class="text-2xl font-bold text-white mb-6 flex items-center"
+                  >
+                    <i data-lucide="database" class="mr-3 text-blue-400"></i>
+                    My Saved Concepts
+                  </h2>
+                  <div
+                    id="saved-concepts-list"
+                    class="space-y-3 max-h-64 overflow-y-auto pr-2"
+                  >
+                    <!-- Saved concepts will be injected here by Firebase -->
+                    <p
+                      id="saved-concepts-placeholder"
+                      class="text-gray-500 text-sm"
+                    >
+                      Your saved AI concepts will appear here... (Requires
+                      Login)
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- == Section 2: AI Security (NEW) == -->
+        <section
+          id="content-security"
+          class="hidden bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg border border-gray-700"
+        >
+          <h2 class="text-3xl font-bold text-white mb-2 flex items-center">
+            <i data-lucide="shield-check" class="mr-3 text-green-400"></i>
+            AI-Powered Security Dashboard
+          </h2>
+          <p class="text-gray-300 mb-8">
+            Simulated real-time monitoring of your platform's security.
+            (Commercial Backend Feature)
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Security Card 1 -->
+            <div class="bg-gray-700 p-6 rounded-xl border border-gray-600">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-semibold text-white">
+                  Dark Web Monitoring
+                </h3>
+                <span
+                  class="px-3 py-1 text-xs font-medium rounded-full bg-green-800 text-green-200"
+                  >Active</span
+                >
+              </div>
+              <p class="text-sm text-gray-400 mb-4">
+                Continuously scanning for compromised credentials.
+              </p>
+              <div class="text-2xl font-bold text-green-300">
+                0 Threats Found
+              </div>
+              <p class="text-xs text-gray-500 mt-2">
+                Last scan: <span id="scan-time-1">...</span>
+              </p>
+            </div>
+            <!-- Security Card 2 -->
+            <div class="bg-gray-700 p-6 rounded-xl border border-gray-600">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-semibold text-white">
+                  Phishing & Malware
+                </h3>
+                <span
+                  class="px-3 py-1 text-xs font-medium rounded-full bg-green-800 text-green-200"
+                  >Active</span
+                >
+              </div>
+              <p class="text-sm text-gray-400 mb-4">
+                AI models analyzing inbound traffic and links.
+              </p>
+              <div class="text-2xl font-bold text-green-300">99.9% Blocked</div>
+              <p class="text-xs text-gray-500 mt-2">
+                Last scan: <span id="scan-time-2">...</span>
+              </p>
+            </div>
+            <!-- Security Card 3 -->
+            <div class="bg-gray-700 p-6 rounded-xl border border-gray-600">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-semibold text-white">
+                  Google Compliance
+                </h3>
+                <span
+                  class="px-3 py-1 text-xs font-medium rounded-full bg-green-800 text-green-200"
+                  >Verified</span
+                >
+              </div>
+              <p class="text-sm text-gray-400 mb-4">
+                Adhering to security & privacy best practices.
+              </p>
+              <div class="text-2xl font-bold text-green-300">Passing</div>
+              <p class="text-xs text-gray-500 mt-2">
+                Last check: <span id="scan-time-3">...</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- == Section 3: About Us (NEW) == -->
+        <section
+          id="content-about"
+          class="hidden bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg border border-gray-700"
+        >
+          <h2 class="text-3xl font-bold text-white mb-6">
+            About The ChitraHarsha Rasa
+          </h2>
+          <div
+            class="space-y-4 text-gray-300 prose prose-invert max-w-none prose-p:text-gray-300"
+          >
+            <p>
+              Welcome to The ChitraHarsha Rasa, a "Made in India" platform
+              dedicated to empowering the next generation of restaurant
+              entrepreneurs. Our name, derived from ancient Sanskrit, combines
+              "Chitra" (चित्र - unique, bright), "Harsha" (हर्ष - joy), and
+              "Rasa" (रस - essence, flavor), symbolizing our mission to help you
+              create unique, joyful, and essential dining experiences.
+            </p>
+            <p>
+              We leverage cutting-edge AI, NLP, and ML models to provide a
+              comprehensive toolkit for the modern restaurateur. From ideation
+              in our AI Concept Lab to navigating the complex landscape of
+              Indian compliance, our platform is your all-in-one partner for
+              building a future-ready, commercially viable, and technologically
+              advanced restaurant.
+            </p>
+            <p>
+              Our backend systems are built on secure cloud infrastructure,
+              ensuring your data is protected with high-level security,
+              continuous monitoring, and adherence to all regulatory guidelines.
+              We believe in building a robust, secure, and innovative ecosystem
+              for India's vibrant food industry.
+            </p>
+          </div>
+        </section>
+
+        <!-- == Section 4: FAQs (NEW) == -->
+        <section
+          id="content-faqs"
+          class="hidden bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg border border-gray-700"
+        >
+          <h2 class="text-3xl font-bold text-white mb-8">
+            Frequently Asked Questions
+          </h2>
+          <div id="faq-container" class="space-y-4">
+            <!-- FAQ Item 1 -->
+            <div class="faq-item bg-gray-700 rounded-lg border border-gray-600">
+              <div class="faq-question flex justify-between items-center p-4">
+                <h3 class="font-semibold text-white">
+                  Is this platform ready for commercial use?
+                </h3>
+                <i
+                  data-lucide="chevron-down"
+                  class="faq-icon text-gray-400"
+                ></i>
+              </div>
+              <div class="faq-answer px-4 pb-4 text-gray-300">
+                <p>
+                  This is a fully functional prototype demonstrating core
+                  features, including live AI model integration and cloud
+                  database (Firestore) connectivity. To be fully "commercial
+                  ready," it would require scaling the backend infrastructure,
+                  user account management, and payment processing. All security
+                  and compliance features are designed in.
+                </p>
+              </div>
+            </div>
+            <!-- FAQ Item 2 -->
+            <div class="faq-item bg-gray-700 rounded-lg border border-gray-600">
+              <h3 class="faq-question flex justify-between items-center p-4">
+                <span class="font-semibold text-white"
+                  >How does the AI Concept Lab work?</span
+                >
+                <i
+                  data-lucide="chevron-down"
+                  class="faq-icon text-gray-400"
+                ></i>
+              </h3>
+              <div class="faq-answer px-4 pb-4 text-gray-300">
+                <p>
+                  Our AI Concept Lab uses Google's advanced Gemini AI model.
+                  When you provide a prompt, we send it to the AI with a
+                  specialized system instruction, asking it to act as a
+                  restaurant tech consultant. It generates innovative,
+                  structured suggestions which are then displayed to you and can
+                  be saved to your cloud database.
+                </p>
+              </div>
+            </div>
+            <!-- FAQ Item 3 -->
+            <div class="faq-item bg-gray-700 rounded-lg border border-gray-600">
+              <h3 class="faq-question flex justify-between items-center p-4">
+                <span class="font-semibold text-white"
+                  >What about data security and privacy?</span
+                >
+                <i
+                  data-lucide="chevron-down"
+                  class="faq-icon text-gray-400"
+                ></i>
+              </h3>
+              <div class="faq-answer px-4 pb-4 text-gray-300">
+                <p>
+                  We take security extremely seriously. All user data is stored
+                  in Google's secure Firestore database, protected by strict
+                  security rules. Our (simulated) backend monitors for threats
+                  24/7, including malware and dark web leaks, ensuring
+                  compliance with both Indian regulations and global best
+                  practices (like those for Google Search).
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- == Section 5: Legal & Privacy (NEW) == -->
+        <section
+          id="content-legal"
+          class="hidden bg-gray-800 p-6 md:p-8 rounded-xl shadow-lg border border-gray-700"
+        >
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-6">Privacy Policy</h2>
+              <div
+                class="space-y-4 text-gray-300 prose prose-invert max-w-none prose-p:text-gray-300"
+              >
+                <p>
+                  Your privacy is our priority. This platform collects minimal
+                  data necessary for function. User-provided data (e.g., email,
+                  saved concepts) is stored securely in our cloud database and
+                  is never shared with third parties without your explicit
+                  consent.
+                </p>
+                <p>
+                  All AI-generated content is processed anonymously. We adhere
+                  to all 'Made in India' data localization and protection acts.
+                  Our platform uses standard browser cookies for session
+                  management only, in compliance with web browser policies
+                  (e.g., Google Chrome).
+                </p>
+              </div>
+            </div>
+            <div>
+              <h2 class="text-3xl font-bold text-white mb-6">
+                Terms & Conditions
+              </h2>
+              <div
+                class="space-y-4 text-gray-300 prose prose-invert max-w-none prose-p:text-gray-300"
+              >
+                <p>
+                  By using The ChitraHarsha Rasa, you agree to use this platform
+                  for lawful purposes. You retain all ownership of the concepts
+                  you generate and save.
+                </p>
+                <p>
+                  This service is a prototype; while we strive for accuracy,
+                  AI-generated content may sometimes be inaccurate. We are not
+                  liable for any business decisions made based on AI
+                  suggestions. Use of this platform constitutes acceptance of
+                  these terms.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="bg-gray-800 border-t border-gray-700 mt-16">
+        <div
+          class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center text-gray-400"
+        >
+          <p>
+            &copy; 2025 The ChitraHarsha Rasa. All rights reserved. A "Made in
+            India" Initiative.
+          </p>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Registration/Login Modal (Unchanged) -->
+    <div
+      id="auth-modal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    >
+      <!-- Overlay -->
+      <div
+        id="modal-overlay"
+        class="modal-overlay fixed inset-0 bg-black/70 backdrop-blur-sm opacity-0"
+      ></div>
+      <!-- Content -->
+      <div
+        class="modal-content bg-gray-800 w-full max-w-md p-6 rounded-2xl shadow-2xl border border-gray-700 relative opacity-0 scale-95"
+      >
+        <button
+          id="close-modal-button"
+          class="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+        >
+          <i data-lucide="x" class="h-6 w-6"></i>
+        </button>
+        <h2 class="text-2xl font-bold text-white mb-6 text-center">
+          Join The ChitraHarsha Rasa
+        </h2>
+        <form id="register-form" class="space-y-4">
+          <div>
+            <label
+              for="email"
+              class="block text-sm font-medium text-gray-300 mb-1"
+              >Email</label
+            >
+            <input
+              type="email"
+              id="email"
+              class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
+              placeholder="you@example.com"
+            />
+          </div>
+          <div>
+            <label
+              for="password"
+              class="block text-sm font-medium text-gray-300 mb-1"
+              >Password</label
+            >
+            <input
+              type="password"
+              id="password"
+              class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
+              placeholder="••••••••"
+            />
+          </div>
+          <div>
+            <label
+              for="role"
+              class="block text-sm font-medium text-gray-300 mb-1"
+              >Select Your Role / Department</label
+            >
+            <select
+              id="role"
+              class="w-full p-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500 appearance-none"
+            >
+              <option value="owner">Owner / Entrepreneur</option>
+              <option value="manager">Restaurant Manager</option>
+              <option value="chef">Head Chef / Kitchen Staff</option>
+              <option value="ops">Operations & Logistics</option>
+              <option value="marketing">Marketing & Customer Relations</option>
+              <option value="dev">Tech Developer / IT</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="w-full flex items-center justify-center bg-blue-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+          >
+            Create Account
+          </button>
+          <p class="text-sm text-gray-400 text-center">
+            Already have an account?
+            <a href="#" class="font-medium text-blue-400 hover:text-blue-300"
+              >Login here</a
+            >.
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script type="module">
+      // --- Firebase Globals ---
+      let db, auth, userId, conceptsListenerUnsubscribe;
+
+      // Get App ID from environment or use a default
+      const appId =
+        typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+
+      /**
+       * Initializes Firebase App and Auth, and signs in the user.
+       */
+      async function initializeFirebase() {
+        try {
+          // Get config from environment or use a placeholder
+          const firebaseConfigStr =
+            typeof __firebase_config !== "undefined" ? __firebase_config : "{}";
+          const firebaseConfig = JSON.parse(firebaseConfigStr);
+
+          // Fallback for local development if config is empty
+          if (!firebaseConfig.apiKey) {
+            console.warn(
+              "Firebase config not found. Using anonymous auth. Database features will be limited."
+            );
+            return; // Exit if no config
+          }
+
+          const app = window.firebase.initializeApp(firebaseConfig);
+          db = window.firebase.getFirestore(app);
+          auth = window.firebase.getAuth(app);
+          window.firebase.setLogLevel("Debug"); // Enable debug logging for Firebase
+
+          // Listen for auth state changes
+          window.firebase.onAuthStateChanged(auth, (user) => {
+            if (user) {
+              console.log("Firebase Auth: User is signed in.", user.uid);
+              userId = user.uid;
+              // User is signed in, attach Firestore listener
+              listenToSavedConcepts();
+            } else {
+              console.log("Firebase Auth: User is signed out.");
+              userId = null;
+              // User is signed out, detach listener if it exists
+              if (conceptsListenerUnsubscribe) {
+                conceptsListenerUnsubscribe();
+              }
+              displaySavedConcepts([]); // Clear the list
+            }
+          });
+
+          // Sign in the user
+          if (
+            typeof __initial_auth_token !== "undefined" &&
+            __initial_auth_token
+          ) {
+            console.log("Signing in with custom token...");
+            await window.firebase.signInWithCustomToken(
+              auth,
+              __initial_auth_token
+            );
+          } else {
+            console.log("Signing in anonymously...");
+            await window.firebase.signInAnonymously(auth);
+          }
+        } catch (error) {
+          console.error("Firebase Initialization Error:", error);
+          const placeholder = document.getElementById(
+            "saved-concepts-placeholder"
+          );
+          if (placeholder)
+            placeholder.textContent = "Error: Could not connect to database.";
+        }
+      }
+
+      /**
+       * Saves a generated concept to Firestore.
+       */
+      async function saveConcept(techConcept, useCase) {
+        if (!userId || !db) {
+          console.error(
+            "Cannot save: User not authenticated or DB not initialized."
+          );
+          // Use a custom message box instead of alert
+          showCustomMessage("Error", "You must be logged in to save concepts.");
+          return;
+        }
+
+        try {
+          const docRef = await window.firebase.addDoc(
+            window.firebase.collection(
+              db,
+              `artifacts/${appId}/users/${userId}/saved_concepts`
+            ),
+            {
+              techConcept: techConcept,
+              useCase: useCase,
+              createdAt: new Date(),
+            }
+          );
+          console.log("Concept saved with ID: ", docRef.id);
+          showCustomMessage("Success", "AI Concept saved to your database!");
+        } catch (error) {
+          console.error("Error saving concept to Firestore:", error);
+          showCustomMessage("Error", "Could not save concept to database.");
+        }
+      }
+
+      /**
+       * Listens for real-time updates to saved concepts.
+       */
+      function listenToSavedConcepts() {
+        if (!userId || !db) return; // Guard clause
+
+        const placeholder = document.getElementById(
+          "saved-concepts-placeholder"
+        );
+        placeholder.textContent = "Loading saved concepts...";
+
+        const conceptsCollection = window.firebase.collection(
+          db,
+          `artifacts/${appId}/users/${userId}/saved_concepts`
+        );
+        const q = window.firebase.query(conceptsCollection); // We can add orderBy here later if needed, but it requires an index.
+
+        conceptsListenerUnsubscribe = window.firebase.onSnapshot(
+          q,
+          (snapshot) => {
+            const concepts = [];
+            snapshot.forEach((doc) => {
+              concepts.push(doc.data());
+            });
+            // Sort in memory to avoid index issues
+            concepts.sort(
+              (a, b) =>
+                (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0)
+            );
+            displaySavedConcepts(concepts);
+          },
+          (error) => {
+            console.error("Error with concepts snapshot:", error);
+            placeholder.textContent = "Error loading concepts.";
+          }
+        );
+      }
+
+      /**
+       * Renders the list of saved concepts in the UI.
+       */
+      function displaySavedConcepts(concepts) {
+        const listElement = document.getElementById("saved-concepts-list");
+        const placeholder = document.getElementById(
+          "saved-concepts-placeholder"
+        );
+
+        listElement.innerHTML = ""; // Clear old list (except placeholder)
+        listElement.appendChild(placeholder); // Re-add placeholder
+
+        if (concepts.length === 0) {
+          placeholder.textContent = userId
+            ? "No concepts saved yet."
+            : "Login to see saved concepts.";
+          placeholder.classList.remove("hidden");
+        } else {
+          placeholder.classList.add("hidden");
+          concepts.forEach((concept) => {
+            const card = document.createElement("div");
+            card.className =
+              "bg-gray-700 p-3 rounded-lg border border-gray-600";
+            card.innerHTML = `
+                        <h5 class="font-semibold text-blue-300 text-sm">${concept.techConcept}</h5>
+                        <p class="text-gray-300 text-xs">${concept.useCase}</p>
+                    `;
+            listElement.appendChild(card);
+          });
+        }
+      }
+
+      // Wait for the DOM to be fully loaded
+      document.addEventListener("DOMContentLoaded", async (event) => {
+        // Initialize Lucide Icons
+        try {
+          lucide.createIcons();
+        } catch (error) {
+          console.error("Error initializing Lucide icons:", error);
+        }
+
+        // --- Initialize Firebase ---
+        await initializeFirebase();
+
+        // --- NEW: Navigation Logic ---
+        const navButtons = document.querySelectorAll(".nav-tab, .nav-link");
+        const contentSections = document.querySelectorAll(
+          'section[id^="content-"]'
+        );
+
+        function switchTab(targetId, navId) {
+          // Hide all content
+          contentSections.forEach((section) => {
+            section.classList.add("hidden");
+          });
+          // Show target content
+          const targetContent = document.getElementById(targetId);
+          if (targetContent) {
+            targetContent.classList.remove("hidden");
+          }
+
+          // Update nav button styles
+          navButtons.forEach((btn) => {
+            if (btn.id === navId || btn.dataset.nav === navId) {
+              btn.classList.add("nav-tab-active");
+              btn.classList.remove("nav-tab-inactive");
+            } else if (btn.classList.contains("nav-tab")) {
+              btn.classList.remove("nav-tab-active");
+              btn.classList.add("nav-tab-inactive");
+            }
+          });
+          // Re-init icons if needed, e.g., for newly visible sections
+          lucide.createIcons();
+        }
+
+        navButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            const targetId =
+              button.dataset.target || `content-${button.id.split("-")[1]}`;
+            const navId = button.dataset.nav || button.id;
+            switchTab(targetId, navId);
+          });
+        });
+
+        // --- NEW: FAQ Accordion Logic ---
+        const faqContainer = document.getElementById("faq-container");
+        if (faqContainer) {
+          faqContainer.addEventListener("click", (e) => {
+            const question = e.target.closest(".faq-question");
+            if (question) {
+              const item = question.closest(".faq-item");
+              item.classList.toggle("open");
+            }
+          });
+        }
+
+        // --- NEW: Security Dashboard Timestamps ---
+        const scanTimes = document.querySelectorAll('[id^="scan-time-"]');
+        function updateScanTimes() {
+          const timeString = new Date().toLocaleTimeString("en-IN", {
+            timeZone: "Asia/Kolkata",
+          });
+          scanTimes.forEach((span) => {
+            span.textContent = timeString;
+          });
+        }
+        updateScanTimes();
+        setInterval(updateScanTimes, 30000); // Update every 30s
+
+        // --- Modal Logic (Unchanged) ---
+        const authModal = document.getElementById("auth-modal");
+        const openModalButton = document.getElementById("login-modal-button");
+        const closeModalButton = document.getElementById("close-modal-button");
+        const modalOverlay = document.getElementById("modal-overlay");
+        const modalContent = authModal.querySelector(".modal-content");
+
+        function showModal() {
+          authModal.classList.remove("hidden");
+          setTimeout(() => {
+            modalOverlay.classList.remove("opacity-0");
+            modalContent.classList.remove("opacity-0", "scale-95");
+            modalContent.classList.add("opacity-100", "scale-100");
+          }, 10);
+        }
+
+        function hideModal() {
+          modalOverlay.classList.add("opacity-0");
+          modalContent.classList.add("opacity-0", "scale-95");
+          modalContent.classList.remove("opacity-100", "scale-100");
+          setTimeout(() => {
+            authModal.classList.add("hidden");
+          }, 300);
+        }
+
+        if (openModalButton)
+          openModalButton.addEventListener("click", showModal);
+        if (closeModalButton)
+          closeModalButton.addEventListener("click", hideModal);
+        if (modalOverlay) modalOverlay.addEventListener("click", hideModal);
+
+        authModal.querySelector("form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          // Custom message box instead of alert
+          showCustomMessage("Success", "Registration submitted (prototype)!");
+          hideModal();
+        });
+
+        // --- Currency Converter Logic (Unchanged) ---
+        const inrAmountInput = document.getElementById("inr-amount");
+        const targetCurrencySelect = document.getElementById("target-currency");
+        const convertedAmountInput =
+          document.getElementById("converted-amount");
+        const fetchRateButton = document.getElementById("fetch-rate-button");
+        const rateTimestampSpan = document.getElementById("rate-timestamp");
+
+        let fakeRates = { USD: 0.01198, EUR: 0.01121, GBP: 0.00945 };
+
+        function updateConversion(isRateFetch = false) {
+          const inr = parseFloat(inrAmountInput.value) || 0;
+          const target = targetCurrencySelect.value;
+          if (isRateFetch) {
+            Object.keys(fakeRates).forEach((key) => {
+              fakeRates[key] =
+                fakeRates[key] * (1 + (Math.random() - 0.5) * 0.005);
+            });
+            rateTimestampSpan.textContent = new Date().toLocaleTimeString(
+              "en-IN",
+              { timeZone: "Asia/Kolkata" }
+            );
+          }
+          const rate = fakeRates[target];
+          const result = (inr * rate).toFixed(2);
+          convertedAmountInput.value = `${result} ${target}`;
+        }
+
+        if (inrAmountInput)
+          inrAmountInput.addEventListener("input", () =>
+            updateConversion(false)
+          );
+        if (targetCurrencySelect)
+          targetCurrencySelect.addEventListener("change", () =>
+            updateConversion(false)
+          );
+        if (fetchRateButton)
+          fetchRateButton.addEventListener("click", () =>
+            updateConversion(true)
+          );
+        updateConversion(true);
+
+        // --- AI Concept Lab Logic ---
+        const generateButton = document.getElementById("generate-button");
+        const aiPromptInput = document.getElementById("ai-prompt");
+        const resultsContainer = document.getElementById(
+          "ai-results-container"
+        );
+        const loadingSpinner = document.getElementById("loading-spinner");
+        const errorMessageDiv = document.getElementById("error-message");
+
+        const API_KEY = ""; // Leave as-is
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+        const CONCEPT_SYSTEM_PROMPT = `You are an expert restaurant technology consultant in India. Your job is to provide innovative, tech-forward ideas for new restaurants. Based on the user's brief concept, generate three distinct, actionable technology suggestions. For each suggestion, provide a 'Tech Concept' (e.g., 'AI-Dynamic Menu Pricing') and a 'Commercial Use Case' (e.g., 'Automatically adjusts prices based on demand, ingredient cost, and local events to maximize profit.'). Format the response as a JSON array of objects.`;
+
+        const CONCEPT_RESPONSE_SCHEMA = {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              techConcept: { type: "STRING" },
+              useCase: { type: "STRING" },
+            },
+            required: ["techConcept", "useCase"],
+          },
+        };
+
+        if (generateButton) {
+          generateButton.addEventListener("click", handleGenerateConceptClick);
+        }
+
+        async function handleGenerateConceptClick() {
+          const userQuery = aiPromptInput.value;
+          if (!userQuery.trim()) {
+            showError(
+              errorMessageDiv,
+              "Please enter your restaurant concept first."
+            );
+            return;
+          }
+          setLoading(loadingSpinner, generateButton, true);
+          clearResults(resultsContainer, ["loading-spinner", "error-message"]);
+
+          try {
+            const payload = {
+              contents: [{ parts: [{ text: userQuery }] }],
+              systemInstruction: { parts: [{ text: CONCEPT_SYSTEM_PROMPT }] },
+              generationConfig: {
+                responseMimeType: "application/json",
+                responseSchema: CONCEPT_RESPONSE_SCHEMA,
+              },
+            };
+            const responseText = await callGeminiApi(payload);
+            const suggestions = JSON.parse(responseText);
+            displayConceptResults(suggestions);
+          } catch (error) {
+            console.error("Error generating AI concepts:", error);
+            showError(
+              errorMessageDiv,
+              `An error occurred. Please try again. ${error.message}`
+            );
+          } finally {
+            setLoading(loadingSpinner, generateButton, false);
+          }
+        }
+
+        function displayConceptResults(suggestions) {
+          clearResults(resultsContainer, ["loading-spinner", "error-message"]);
+          if (!suggestions || suggestions.length === 0) {
+            showError(
+              errorMessageDiv,
+              "The AI couldn't generate suggestions for this prompt. Try being more specific."
+            );
+            return;
+          }
+          suggestions.forEach((suggestion) => {
+            const card = document.createElement("div");
+            card.className =
+              "bg-gray-700 p-4 rounded-lg border border-gray-600 animate-fade-in";
+            card.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="text-lg font-semibold text-blue-300 mb-2">${
+                                  suggestion.techConcept || "N/A"
+                                }</h4>
+                                <p class="text-gray-300 text-sm"><strong class="text-gray-100">Use Case:</strong> ${
+                                  suggestion.useCase || "N/A"
+                                }</p>
+                            </div>
+                            <button class="save-concept-button flex-shrink-0 ml-4 p-2 bg-blue-600/20 text-blue-300 rounded-lg hover:bg-blue-600/40 transition-colors" title="Save Concept">
+                                <i data-lucide="database-plus" class="h-5 w-5"></i>
+                            </button>
+                        </div>
+                    `;
+            card
+              .querySelector(".save-concept-button")
+              .addEventListener("click", () => {
+                saveConcept(suggestion.techConcept, suggestion.useCase);
+              });
+            resultsContainer.appendChild(card);
+          });
+          lucide.createIcons(); // Re-render icons for new buttons
+        }
+
+        // --- NEW: AI Feedback Analysis Logic ---
+        const analyzeButton = document.getElementById(
+          "analyze-feedback-button"
+        );
+        const feedbackPromptInput = document.getElementById("feedback-prompt");
+        const feedbackResultsContainer = document.getElementById(
+          "feedback-results-container"
+        );
+        const feedbackLoadingSpinner = document.getElementById(
+          "feedback-loading-spinner"
+        );
+        const feedbackErrorMessageDiv = document.getElementById(
+          "feedback-error-message"
+        );
+        const feedbackResultsContent = document.getElementById(
+          "feedback-results-content"
+        );
+
+        const FEEDBACK_SYSTEM_PROMPT = `You are an expert NLP analyst for the restaurant industry. The user will provide raw customer reviews. Analyze them and provide a concise, bulleted summary. The summary must include:
+- A single "Overall Sentiment" (e.g., Positive, Mixed, Negative).
+- A section for "Key Positives" (e.g., Food Quality, Ambience).
+- A section for "Key Negatives / Areas for Improvement" (e.g., Service Speed, Pricing).
+Keep the response professional, actionable, and formatted as plain text.`;
+
+        if (analyzeButton) {
+          analyzeButton.addEventListener("click", handleAnalyzeFeedbackClick);
+        }
+
+        async function handleAnalyzeFeedbackClick() {
+          const userQuery = feedbackPromptInput.value;
+          if (!userQuery.trim()) {
+            showError(
+              feedbackErrorMessageDiv,
+              "Please paste customer feedback to analyze."
+            );
+            return;
+          }
+          setLoading(feedbackLoadingSpinner, analyzeButton, true);
+          feedbackResultsContent.classList.add("hidden");
+          feedbackErrorMessageDiv.classList.add("hidden");
+
+          try {
+            const payload = {
+              contents: [{ parts: [{ text: userQuery }] }],
+              systemInstruction: { parts: [{ text: FEEDBACK_SYSTEM_PROMPT }] },
+            };
+            const responseText = await callGeminiApi(payload);
+            displayFeedbackResults(responseText);
+          } catch (error) {
+            console.error("Error analyzing feedback:", error);
+            showError(
+              feedbackErrorMessageDiv,
+              `An error occurred. Please try again. ${error.message}`
+            );
+          } finally {
+            setLoading(feedbackLoadingSpinner, analyzeButton, false);
+          }
+        }
+
+        function displayFeedbackResults(text) {
+          feedbackResultsContent.textContent = text;
+          feedbackResultsContent.classList.remove("hidden");
+          feedbackResultsContent.classList.add("animate-fade-in");
+        }
+
+        // --- Reusable Helper Functions ---
+
+        /**
+         * Generic function to call the Gemini API with exponential backoff.
+         */
+        async function callGeminiApi(payload, retries = 3, delay = 1000) {
+          try {
+            const response = await fetch(API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+            });
+            if (!response.ok)
+              throw new Error(
+                `API Error: ${response.status} ${response.statusText}`
+              );
+            const result = await response.json();
+            if (
+              result.candidates &&
+              result.candidates[0].content &&
+              result.candidates[0].content.parts[0].text
+            ) {
+              return result.candidates[0].content.parts[0].text;
+            } else {
+              throw new Error("Invalid response structure from API.");
+            }
+          } catch (error) {
+            if (retries > 0) {
+              await new Promise((res) => setTimeout(res, delay));
+              return callGeminiApi(payload, retries - 1, delay * 2);
+            } else {
+              throw error;
+            }
+          }
+        }
+
+        function setLoading(spinner, button, isLoading) {
+          if (isLoading) {
+            spinner.classList.remove("hidden");
+            if (button) {
+              button.disabled = true;
+              button.classList.add("opacity-50", "cursor-not-allowed");
+            }
+          } else {
+            spinner.classList.add("hidden");
+            if (button) {
+              button.disabled = false;
+              button.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+          }
+        }
+
+        function showError(errorDiv, message) {
+          errorDiv.textContent = message;
+          errorDiv.classList.remove("hidden");
+        }
+
+        function clearResults(container, exceptIds = []) {
+          const children = Array.from(container.children);
+          children.forEach((child) => {
+            if (!exceptIds.includes(child.id)) {
+              container.removeChild(child);
+            }
+          });
+          // Hide error message
+          const errorDiv = container.querySelector(
+            "#" + exceptIds.find((id) => id.includes("error"))
+          );
+          if (errorDiv) errorDiv.classList.add("hidden");
+        }
+
+        // --- Custom Alert/Message Box ---
+        function showCustomMessage(title, message) {
+          // Remove existing message box if any
+          const oldBox = document.getElementById("custom-message-box");
+          if (oldBox) oldBox.remove();
+
+          // Create modal
+          const messageBox = document.createElement("div");
+          messageBox.id = "custom-message-box";
+          messageBox.className =
+            "fixed inset-0 z-[100] flex items-center justify-center p-4";
+          messageBox.innerHTML = `
+                    <div class="fixed inset-0 bg-black/70 backdrop-blur-sm" style="opacity: 0; transition: opacity 0.3s ease;"></div>
+                    <div class="relative bg-gray-800 w-full max-w-sm p-6 rounded-2xl shadow-2xl border border-gray-700" style="opacity: 0; transform: scale(0.95); transition: all 0.3s ease;">
+                        <h3 class="text-xl font-bold ${
+                          title === "Error" ? "text-red-400" : "text-blue-400"
+                        } mb-4">${title}</h3>
+                        <p class="text-gray-300 mb-6">${message}</p>
+                        <button class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors">OK</button>
+                    </div>
+                `;
+          document.body.appendChild(messageBox);
+
+          // Animate in
+          const overlay = messageBox.querySelector("div:first-child");
+          const content = messageBox.querySelector("div:last-child");
+          setTimeout(() => {
+            overlay.style.opacity = "1";
+            content.style.opacity = "1";
+            content.style.transform = "scale(1)";
+          }, 10);
+
+          // Close button
+          messageBox.querySelector("button").addEventListener("click", () => {
+            overlay.style.opacity = "0";
+            content.style.opacity = "0";
+            content.style.transform = "scale(0.95)";
+            setTimeout(() => messageBox.remove(), 300);
+          });
+        }
+
+        // --- Global click listener for save buttons (Event Delegation) ---
+        document.body.addEventListener("click", function (event) {
+          const saveButton = event.target.closest(".save-concept-button");
+          if (saveButton) {
+            // This listener is now handled by the function that creates the button
+            // 'displayConceptResults'. This is here as a fallback concept.
+            // The logic is inside 'displayConceptResults' to capture 'suggestion' scope.
+          }
+        });
+
+        // Simple animation for fade-in
+        const styleSheet = document.createElement("style");
+        styleSheet.type = "text/css";
+        styleSheet.innerText = `
+                @keyframes fadeIn {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fade-in {
+                    animation: fadeIn 0.5s ease-out forwards;
+                }
+            `;
+        document.head.appendChild(styleSheet);
+      }); // Close DOMContentLoaded listener
+    </script>
+  </body>
+</html>
